@@ -1,0 +1,37 @@
+{
+ "megasena": {
+  "concurso": 3099,
+  "fonte": "reserva"
+ },
+ "lotofacil": {
+  "concurso": 3862,
+  "fonte": "reserva"
+ },
+ "quina": {
+  "concurso": 7194,
+  "fonte": "reserva"
+ },
+ "lotomania": {
+  "concurso": 3015,
+  "fonte": "reserva"
+ },
+ "timemania": {
+  "erro": "HTTP Error 404: Not Found"
+ },
+ "duplasena": {
+  "concurso": 3048,
+  "fonte": "reserva"
+ },
+ "diadesorte": {
+  "concurso": 1380,
+  "fonte": "reserva"
+ },
+ "supersete": {
+  "concurso": 938,
+  "fonte": "reserva"
+ },
+ "maismilionaria": {
+  "concurso": 418,
+  "fonte": "reserva"
+ }
+}
