@@ -1,0 +1,31 @@
+name: Resultados
+on:
+  push:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 0,2,4,15 * * *"
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency: resultados
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 atualizar.py
+        continue-on-error: true
+      - run: |
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          if [ -d dados ]; then
+            git add dados
+            git diff --cached --quiet || { git commit -m "Atualiza resultados" && git push; }
+          fi
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+      - uses: actions/deploy-pages@v4
