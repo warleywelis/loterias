@@ -17,6 +17,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: python3 atualizar.py
+        id: busca
         continue-on-error: true
       - run: |
           git config user.name github-actions
@@ -29,3 +30,6 @@ jobs:
         with:
           path: .
       - uses: actions/deploy-pages@v4
+      - name: Avisar falha
+        if: steps.busca.outcome == 'failure'
+        run: exit 1
