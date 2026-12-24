@@ -76,13 +76,16 @@ def atualizar(loteria):
     faltam = [i for i in range(n - 1, 0, -1) if str(i) not in dados or i >= n - 3
               or (erros_caixa < 3 and dados[str(i)].get("fonte") == "reserva")]
     try:
-        if erros_caixa >= 3 and len(faltam) > 10:  # reserva: histórico de uma vez
+        if ultimo["fonte"] == "reserva" and len(faltam) > 10:  # reserva: histórico de uma vez
             for r in reserva(loteria):
                 if valido(r) and str(r["concurso"]) not in dados:
                     dados[str(r["concurso"])] = dict(r, fonte="reserva")
             faltam = [i for i in faltam if str(i) not in dados]
         for i in faltam[:POR_VEZ]:
-            dados[str(i)] = buscar(loteria, i)
+            try:
+                dados[str(i)] = buscar(loteria, i)
+            except Exception as e:  # um concurso ausente não derruba a loteria
+                print(f"{loteria} {i}: pulado ({e})")
             time.sleep(0.5)
     finally:  # guarda o que já veio, mesmo se parar no meio
         os.makedirs("dados", exist_ok=True)
