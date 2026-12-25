@@ -93,7 +93,8 @@ def atualizar(loteria):
             json.dump(dados, f, ensure_ascii=False, separators=(",", ":"))
         os.replace(arq + ".tmp", arq)
     print(f"{loteria}: último {n} ({ultimo['fonte']}), guardados {len(dados)}")
-    return {"concurso": n, "fonte": ultimo["fonte"]}
+    return {"concurso": n, "fonte": ultimo["fonte"],
+            "proximo": ultimo.get("dataProximoConcurso")}
 
 if __name__ == "__main__":
     status, falhas = {}, []

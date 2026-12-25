@@ -1,4 +1,4 @@
-<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Meus Jogos</title>
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Meus Jogos</title><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#209869">
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#f3f6f8;--card:#fff;--ink:#14212b;--mute:#5b6b78;--line:#d5dee5;--c:#209869;color-scheme:light}
@@ -375,4 +375,37 @@ draw=()=>{draw4();if(tab!='g')return;
 document.addEventListener('click',e=>{if(e.target.dataset.v)vivo()});
 document.addEventListener('input',e=>{if(e.target.id=='n')vivo()});
 draw();
+</script><script>
+const av=load('avisos',{novo:true,sorteio:true,premio:true,todas:false,visto:{},dia:{},premiados:[]});
+const draw5=draw;let instalar=null,segundo='';
+const guardar=()=>{try{localStorage.setItem('avisos',JSON.stringify(av))}catch{}};
+const podeAvisar=()=>window.Notification&&Notification.permission=='granted'&&navigator.serviceWorker;
+async function sincronizar(){
+ if(!navigator.serviceWorker||!window.caches)return;
+ const lots=av.todas?Object.keys(L):[...new Set(jogos.map(g=>g.l))];
+ const meta=await caches.open('meta'),g=await meta.match('avisos'),ant=g?await g.json():{visto:{},dia:{}};
+ await meta.put('avisos',new Response(JSON.stringify({novo:av.novo,sorteio:av.sorteio,lots,visto:ant.visto,dia:ant.dia})));
+ if(podeAvisar()){const r=await navigator.serviceWorker.ready;r.active?.postMessage('verificar');
+  try{await r.periodicSync.register('resultados',{minInterval:36e5*6});segundo='Verificação em segundo plano ligada (o Android decide quando rodar).'}catch{segundo='Em segundo plano: indisponível agora. Instale o app e abra-o de vez em quando.'}}
+}
+async function premios(){
+ const novos_=[];jogos.forEach(g=>Object.entries(g.res||{}).forEach(([n,r])=>{const k=g.l+n+JSON.stringify(g.d);if(r.h.length&&!av.premiados.includes(k))novos_.push([g,n,r,k])}));
+ if(!av.premio||!podeAvisar()||!novos_.length)return;
+ novos_.forEach(x=>av.premiados.push(x[3]));guardar();const r=await navigator.serviceWorker.ready;
+ for(const[g,n,x,k]of novos_)r.showNotification('Jogo premiado: '+L[g.l][0],{body:'Concurso '+n+(x.v?', '+money(x.v):''),tag:k,icon:'icon-192.png'});
+}
+draw=()=>{draw5();premios();if(tab!='a')return;$('#not')?.remove();
+ const c=(k,t)=>`<p><input type="checkbox" data-a="${k}" ${av[k]?'checked':''}> ${t}</p>`;
+ $('#app').insertAdjacentHTML('afterbegin',`<section><b>Notificações</b>${c('sorteio','Dia de sorteio')}${c('novo','Resultado de novo concurso')}${c('premio','Jogo premiado')}${c('todas','Todas as loterias (senão, só as com jogos salvos)')}
+ <p class="mute">${podeAvisar()?'Permitidas. '+segundo:'Ainda não permitidas.'}</p><div class="row"><button id="perm">Permitir e testar</button>${instalar?'<button id="inst">Instalar app</button>':''}</div></section>`)};
+document.addEventListener('change',e=>{const k=e.target.dataset.a;if(k){av[k]=e.target.checked;guardar();sincronizar()}});
+document.addEventListener('click',async e=>{const id=e.target.id;
+ if(id=='perm'){if(!window.Notification||!navigator.serviceWorker)return say('Este navegador não tem notificações.');
+  if(await Notification.requestPermission()!='granted')return say('Permissão negada. Libere nas configurações do site.');
+  (await navigator.serviceWorker.ready).showNotification('Meus Jogos',{body:'Notificações funcionando.',icon:'icon-192.png'});await sincronizar();draw()}
+ if(id=='inst'&&instalar){instalar.prompt();instalar=null;draw()}
+ if(id=='sv'||e.target.dataset.del)setTimeout(sincronizar,500)});
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instalar=e;if(tab=='a')draw()});
+navigator.serviceWorker?.register('sw.js').then(sincronizar).catch(()=>{});
+setInterval(sincronizar,6e5);draw();
 </script></body></html>
