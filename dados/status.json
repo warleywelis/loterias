@@ -1,38 +1,47 @@
 {
  "megasena": {
   "concurso": 3099,
-  "fonte": "reserva"
+  "fonte": "reserva",
+  "proximo": "01/01/2027"
  },
  "lotofacil": {
   "concurso": 3863,
-  "fonte": "reserva"
+  "fonte": "reserva",
+  "proximo": "27/12/2026"
  },
  "quina": {
   "concurso": 7195,
-  "fonte": "reserva"
+  "fonte": "reserva",
+  "proximo": "27/12/2026"
  },
  "lotomania": {
   "concurso": 3015,
-  "fonte": "reserva"
+  "fonte": "reserva",
+  "proximo": "28/12/2026"
  },
  "timemania": {
   "concurso": 2485,
-  "fonte": "reserva"
+  "fonte": "reserva",
+  "proximo": "27/12/2026"
  },
  "duplasena": {
   "concurso": 3048,
-  "fonte": "reserva"
+  "fonte": "reserva",
+  "proximo": "28/12/2026"
  },
  "diadesorte": {
   "concurso": 1381,
-  "fonte": "reserva"
+  "fonte": "reserva",
+  "proximo": "27/12/2026"
  },
  "supersete": {
   "concurso": 938,
-  "fonte": "reserva"
+  "fonte": "reserva",
+  "proximo": "28/12/2026"
  },
  "maismilionaria": {
   "concurso": 418,
-  "fonte": "reserva"
+  "fonte": "reserva",
+  "proximo": "27/12/2026"
  }
 }
