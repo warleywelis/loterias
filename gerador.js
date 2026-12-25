@@ -1,27 +1,24 @@
-name: Backtest
-on:
-  schedule:
-    - cron: "40 9 * * 3"   # quarta, 6h40 de Brasília
-  workflow_dispatch:
-permissions:
-  contents: write
-concurrency:
-  group: resultados
-  cancel-in-progress: false
-jobs:
-  backtest:
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: main
-      - run: node vazamento.js
-      - run: node backtest.js
-      - run: |
-          git config user.name github-actions
-          git config user.email github-actions@users.noreply.github.com
-          git add dados/backtest.json
-          git diff --cached --quiet && exit 0
-          git commit -m "Atualiza backtest"
-          git pull --rebase && git push
+function gerarJogos(seed, quantidade) {
+    // Gerador pseudo-aleatório baseado em seed (ex: Mulberry32 ou similar)
+    let s = seed;
+    function random() {
+        let t = s += 0x6D2B79F5;
+        t = Math.imul(t ^ t >>> 15, t | 1);
+        t ^= t + Math.imul(t ^ t >>> 7, t | 65537);
+        return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    }
+    
+    let jogos = [];
+    for (let i = 0; i < quantidade; i++) {
+        let numeros = [];
+        while (numeros.length < 6) {
+            let num = Math.floor(random() * 60) + 1;
+            if (!numeros.includes(num)) {
+                numeros.push(num);
+            }
+        }
+        numeros.sort((a, b) => a - b);
+        jogos.push(numeros);
+    }
+    return jogos;
+}
