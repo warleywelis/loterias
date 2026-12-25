@@ -1,6 +1,7 @@
 name: Resultados
 on:
   push:
+    branches: [main]
   workflow_dispatch:
   schedule:
     - cron: "17 0,2,4,15 * * *"
