@@ -1,0 +1,11 @@
+name: Testes
+on: [push, pull_request, workflow_dispatch]
+jobs:
+  conferencia:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm i --no-save @playwright/test@1.63.0
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test
