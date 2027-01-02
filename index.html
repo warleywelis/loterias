@@ -408,4 +408,130 @@ document.addEventListener('click',async e=>{const id=e.target.id;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instalar=e;if(tab=='a')draw()});
 navigator.serviceWorker?.register('sw.js').then(sincronizar).catch(()=>{});
 setInterval(sincronizar,6e5);draw();
-</script></body></html>
+</script><script>
+// se a fonte reserva falhar, usa o último resultado já guardado
+const apiRepo=api;api=async(l,n)=>{const r=await apiRepo(l,n);if(r||n)return r;const b=await doRepo(l);return b[Math.max(0,...Object.keys(b).map(Number))]||null};
+const draw6=draw;let dez=null,aberto6=false;
+function grafico(h,n){const J=100,d=h[0].d.length,p=d/Nn(),e=J*p,dp=Math.sqrt(J*p*(1-p)),v=[];let s=0;
+ h.forEach((x,i)=>{s+=x.d.includes(n);if(i>=J)s-=h[i-J].d.includes(n);if(i>=J-1)v.push(s)});
+ const top=Math.max(e+3*dp,...v),X=i=>(i*320/Math.max(1,v.length-1)).toFixed(1),Y=y=>(140-y*135/top).toFixed(1);
+ return`<svg viewBox="0 0 320 145" width="100%" role="img" aria-label="Frequência da dezena ${n}"><rect x="0" y="${Y(e+2*dp)}" width="320" height="${Y(Math.max(0,e-2*dp))-Y(e+2*dp)}" fill="var(--line)"/><line x1="0" x2="320" y1="${Y(e)}" y2="${Y(e)}" stroke="var(--mute)" stroke-dasharray="4"/><polyline fill="none" stroke="var(--c)" stroke-width="2" points="${v.map((y,i)=>X(i)+','+Y(y)).join(' ')}"/></svg><p class="mute">Saídas da dezena ${two(n)} a cada ${J} concursos, do mais antigo ao mais novo. Tracejado: ${e.toFixed(1)} esperado. Faixa: oscilação comum do acaso.</p>`}
+function placar(h){const[,,min]=L[cur],N=Nn(),k=kmin(),d=h[0].d.length,J=100,f=new Array(N).fill(0),u=new Array(N).fill(-1),tot=[0,0,0];let n=0;
+ const top=(val)=>val.map((v,i)=>[v,i+min]).sort((a,b)=>b[0]-a[0]||a[1]-b[1]).slice(0,k).map(x=>x[1]);
+ h.forEach((x,i)=>{if(i>=J){[top(f),top(f.map(v=>-v)),top(u.map(v=>i-v))].forEach((j,s)=>tot[s]+=j.filter(y=>x.d.includes(y)).length);n++}
+  x.d.forEach(y=>{f[y-min]++;u[y-min]=i});if(i>=J)h[i-J].d.forEach(y=>f[y-min]--)});
+ const esp=k*d/N,m=2.4*Math.sqrt(esp*(1-d/N)*(N-k)/(N-1)/n);
+ return`<p><b>Placar em ${n} concursos</b> (acertos médios por jogo)</p><p class="mute">Acaso: ${esp.toFixed(3)}, normal entre ${(esp-m).toFixed(3)} e ${(esp+m).toFixed(3)}</p>`+['Mais sorteadas','Menos sorteadas','Mais atrasadas'].map((t,s)=>{const v=tot[s]/n;return`<p>${t}: <b>${v.toFixed(3)}</b> ${v>esp+m?'acima do acaso, a investigar':v<esp-m?'abaixo do acaso':'igual ao acaso'}</p>`}).join('')}
+draw=()=>{draw6();if(tab!='g'||cur=='supersete')return;const h=HIST[cur],[,,min,max]=L[cur];
+ if(dez===null||dez<min||dez>max)dez=min||1;
+ $('#app').insertAdjacentHTML('beforeend',`<section><details id="gra" ${aberto6?'open':''}><summary>Gráficos e análises</summary>${h&&h.length>200?`<label>Dezena<input type="number" id="dez" min="${min}" max="${max}" value="${dez}"></label>${grafico(h,dez)}${placar(h)}`:'<div class="row"><button id="carr">Carregar histórico completo</button></div>'}</details></section>`);
+ $('#gra').addEventListener('toggle',e=>aberto6=e.target.open)};
+document.addEventListener('click',e=>{if(e.target.id=='carr'){aberto6=true;usar(doApi)}});
+document.addEventListener('change',e=>{if(e.target.id=='dez'){const[,,a,b]=L[cur];dez=Math.min(b,Math.max(a,Math.floor(+e.target.value)||a));draw()}});
+draw();
+</script>
+<style>
+#tr{position:fixed;inset:0;z-index:20;background:var(--bg);display:flex;flex-direction:column;padding:6px;gap:4px;overflow:auto}
+#tr .b{display:flex;gap:4px;flex-wrap:wrap;align-items:center;font-size:12px}#tr button,#tr select,#tr input{padding:4px 8px;font-size:12px}#tr input[type=number]{width:58px}
+#tr canvas{flex:1;min-height:200px;width:100%;touch-action:none;background:var(--card);border-radius:8px}
+#tr{overflow:hidden}#tr canvas{min-height:0}#tr .b:first-child{flex-wrap:nowrap;overflow-x:auto;flex:none;white-space:nowrap}#tr .b:first-child>*{flex:none}#tri{flex:none;max-height:22vh;overflow:auto}
+</style><script>
+const T={vz:1,vy:0,geral:1,s:'dz',met:'tend',p:20,sma:1,ema:0,bb:1,n:10,janela:120,fim:0,h:[],l:''};
+const palp=load('palpites',{});
+async function dadosT(){const l=cur,b=await doRepo(l),u=await api(l),m={...b};if(u)m[u.concurso]=u;
+ return Object.values(m).sort((a,b)=>a.concurso-b.concurso).map(r=>({c:r.concurso,d:(l=='duplasena'?r.dezenas.slice(0,6):r.dezenas).map(Number)}))}
+const media=(v,p)=>{let s=0;return v.map((x,i)=>{s+=x;if(i>=p)s-=v[i-p];return i>=p-1?s/p:null})};
+const mme=(v,p)=>{let e=v[0];return v.map(x=>e+=2/(p+1)*(x-e))};
+const desvio=(v,p,m)=>v.map((_,i)=>{if(i<p-1)return null;let s=0;for(let j=i-p+1;j<=i;j++)s+=(v[j]-m[i])**2;return Math.sqrt(s/p)});
+// palpite para o concurso seguinte a h[i-1], usando só h[0..i-1]; devolve o desempenho histórico e o próximo
+function estrategia(h,met){const[,,min]=L[T.l],N=L[T.l][3]-min+1,k=L[T.l][5],f=Array.from({length:N},()=>[]),ct=new Array(N).fill(0);let ac=0,n=0;
+ const prox=()=>ct.map((_,j)=>{const v=f[j].slice(-40),m=v.reduce((a,b)=>a+b,0)/v.length,c=v.slice(-10).reduce((a,b)=>a+b,0)/10,dp=Math.sqrt(v.reduce((a,b)=>a+(b-m)**2,0)/v.length)||1;
+  return[met=='tend'?c-m:(m-v.at(-1))/dp,j+min]}).sort((a,b)=>b[0]-a[0]||a[1]-b[1]).slice(0,k).map(x=>x[1]).sort((a,b)=>a-b);
+ h.forEach((x,i)=>{if(i>=90){ac+=prox().filter(y=>x.d.includes(y)).length;n++}
+  x.d.forEach(y=>ct[y-min]++);if(i>=50)h[i-50].d.forEach(y=>ct[y-min]--);ct.forEach((v,j)=>{f[j].push(v);if(f[j].length>40)f[j].shift()})});
+ return{media:ac/n,n,prox:prox()}}
+function serie(){const h=T.h;if(T.s=='soma')return h.map(x=>[x.d.reduce((a,b)=>a+b,0),x.c]);
+ if(T.s=='freq'){let s=0;return h.map((x,i)=>{s+=x.d.includes(T.n);if(i>=50)s-=h[i-50].d.includes(T.n);return[s,x.c]}).slice(49)}
+ return h.flatMap(x=>x.d.map(d=>[d,x.c]))}
+function pintar(){const cv=$('#tr canvas');if(!cv||!T.h.length)return;const r=devicePixelRatio||1,W=cv.clientWidth,H=cv.clientHeight;cv.width=W*r;cv.height=H*r;
+ const g=cv.getContext('2d');g.scale(r,r);const s=serie(),v=s.map(x=>x[0]),N=v.length;
+ T.janela=Math.max(20,Math.min(N*1.2,T.janela));T.fim=Math.max(-T.janela*.6,Math.min(Math.max(0,N-20),T.fim));
+ const b=Math.round(N-T.fim),a=Math.round(b-T.janela),i0=Math.max(0,a),i1=Math.min(N,b);
+ // indicadores calculados sobre a série inteira
+ const m=media(v,T.p),e=mme(v,T.p),d=desvio(v,T.p,m),sup=m.map((x,i)=>x===null?null:x+2*d[i]),inf=m.map((x,i)=>x===null?null:x-2*d[i]);
+ const mx=(N-1)/2,my=v.reduce((p,q)=>p+q,0)/N;let num=0,den=0;v.forEach((y,i)=>{num+=(i-mx)*(y-my);den+=(i-mx)**2});const inc=num/den;
+ let mi=Infinity,ma=-Infinity;for(const serieV of [v,...(T.bb?[sup,inf]:[])])for(let i=i0;i<i1;i++){const y=serieV[i];if(y!==null){if(y<mi)mi=y;if(y>ma)ma=y}}
+ if(!(ma>mi)){mi=my-1;ma=my+1}const meio=(mi+ma)/2+T.vy*(ma-mi),meia=(ma-mi)/2*1.06*T.vz;mi=meio-meia;ma=meio+meia;
+ const X=i=>(i-a)*(W-36)/Math.max(1,T.janela-1),Y=y=>H-18-(y-mi)*(H-26)/(ma-mi);
+ const css=getComputedStyle(document.documentElement),cor=css.getPropertyValue('--c');g.font='10px sans-serif';g.fillStyle=css.getPropertyValue('--mute');g.strokeStyle=css.getPropertyValue('--line');
+ for(let j=0;j<=5;j++){const y=mi+(ma-mi)*j/5;g.beginPath();g.moveTo(0,Y(y));g.lineTo(W-36,Y(y));g.stroke();g.fillText(y.toFixed(ma-mi<10?1:0),W-30,Y(y)+3)}
+ for(let j=0;j<4;j++){const i=Math.round(a+T.janela*(j+.1)/4);if(i>=0&&i<N)g.fillText('conc. '+s[i][1],X(i),H-5)}
+ g.save();g.beginPath();g.rect(0,0,W-36,H-16);g.clip();
+ const linha=(f,c,esp)=>{g.strokeStyle=c;g.lineWidth=esp;g.beginPath();let on=false;for(let i=i0;i<i1;i++){const y=f(i);if(y===null){on=false;continue}on?g.lineTo(X(i),Y(y)):g.moveTo(X(i),Y(y));on=true}g.stroke()};
+ if(T.bb){linha(i=>sup[i],'#8a7cf0',1);linha(i=>inf[i],'#8a7cf0',1)}
+ linha(i=>v[i],cor,1.2);if(T.sma)linha(i=>m[i],'#e6a700',1.5);if(T.ema)linha(i=>e[i],'#e0527a',1.5);
+ if(T.geral){g.setLineDash([6,4]);linha(()=>my,'#00a6d6',1.5);linha(i=>my+inc*(i-mx),'#e4572e',1.5);g.setLineDash([])}
+ if(T.janela<=150){g.fillStyle=cor;for(let i=i0;i<i1;i++){g.beginPath();g.arc(X(i),Y(v[i]),2.5,0,7);g.fill()}}
+ if(b>N){g.fillStyle=css.getPropertyValue('--line');g.globalAlpha=.25;g.fillRect(X(N-.5),0,W,H);g.globalAlpha=1;g.fillStyle=css.getPropertyValue('--mute');g.fillText('Futuro: '+(T.s=='dz'?'palpite, não é previsão':'sem dados'),X(N),12);
+  if(T.s=='dz'&&T.palpite){g.strokeStyle=cor;T.palpite.forEach((y,j)=>{g.beginPath();g.arc(X(N+j),Y(y),4,0,7);g.stroke()})}}
+ g.restore();
+ $('#trs').textContent=`Série inteira (${N} pontos): média ${my.toFixed(2)}, tendência ${(inc*1000>=0?'+':'')+(inc*1000).toFixed(3)} a cada 1.000 pontos`}
+function analisar(){const e=estrategia(T.h,T.met),[,,min]=L[T.l],N=L[T.l][3]-min+1,k=L[T.l][5],d=T.h.at(-1).d.length,esp=k*d/N,mg=2.24*Math.sqrt(esp*(1-d/N)*(N-k)/(N-1)/e.n),alvo=T.h.at(-1).c+1;
+ const reg=((palp[T.l]??={})[T.met]??={});reg[alvo]??=e.prox;try{localStorage.setItem('palpites',JSON.stringify(palp))}catch{}
+ const reais=Object.entries(reg).map(([c,dz])=>{const s=T.h.find(x=>x.c==c);return s&&`${c}: ${dz.filter(y=>s.d.includes(y)).length}`}).filter(Boolean);
+ T.palpite=reg[alvo];$('#tri').innerHTML=`<b>Palpite ${alvo}:</b> ${reg[alvo].map(two).join(' ')} ${['timemania','diadesorte','maismilionaria'].includes(T.l)?'':'<button data-tr="jogar">Jogar este</button>'}
+ <br>No passado: ${e.media.toFixed(3)} acertos por jogo; acaso ${esp.toFixed(3)} (normal ${(esp-mg).toFixed(3)} a ${(esp+mg).toFixed(3)}): <b>${e.media>esp+mg?'acima, a investigar':e.media<esp-mg?'abaixo do acaso':'igual ao acaso'}</b>
+ <br>Palpites já sorteados (acertos): ${reais.slice(-12).join(' | ')||'nenhum ainda'}`}
+async function recarregar(){const l=T.l,h=await dadosT().catch(()=>[]);if(T.l!=l||!$('#tr'))return;
+ if(h.length<100){$('#tri').textContent='Histórico insuficiente. Rode o workflow Resultados no GitHub e tente de novo.';return}T.h=h;analisar();pintar()}
+async function abrir(){T.l=cur;T.h=[];T.fim=-20;T.vz=1;T.vy=0;T.janela=120;const[,,min,max]=L[cur];T.n=Math.max(min,Math.min(max,T.n));
+ const op=(k,t,v)=>`<option value="${v}" ${T[k]==v?'selected':''}>${t}</option>`,ck=(k,t)=>`<label style="display:inline-flex;flex:none;min-width:0;align-items:center"><input type="checkbox" data-tk="${k}" ${T[k]?'checked':''} style="width:auto">${t}</label>`;
+ document.body.insertAdjacentHTML('beforeend',`<div id="tr" role="dialog" aria-label="Gráfico"><div class="b"><b>${L[cur][0]}</b><button data-tr="fechar">Fechar</button><button data-tr="tela">Tela cheia</button><button data-tr="mais">+</button><button data-tr="menos">−</button><button data-tr="tudo">Tudo</button><button data-tr="fim">Atual</button>
+ <select data-tk="s">${op('s','Dezenas, uma a uma','dz')}${op('s','Soma por concurso','soma')}${op('s','Frequência da dezena (50)','freq')}</select> dezena<input type="number" data-tk="n" value="${T.n}" min="${min}" max="${max}">
+ ${ck('sma','<span style="color:#e6a700">Média</span>')}${ck('ema','<span style="color:#e0527a">Exponencial</span>')}${ck('bb','<span style="color:#8a7cf0">Bollinger</span>')} ${ck('geral','Geral')} período<input type="number" data-tk="p" value="${T.p}" min="2" max="200">
+ <select data-tk="met">${op('met','Palpite: tendência','tend')}${op('met','Palpite: reversão (Bollinger)','rev')}</select></div><canvas></canvas><div id="trs" style="font-size:11px;color:var(--mute)"></div><div class="b" style="display:block" id="tri">Carregando todos os concursos…</div></div>`);
+ const cv=$('#tr canvas'),pts=new Map();let dist=0,zona='';
+ cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,e);dist=0;zona=e.offsetX>cv.clientWidth-36?'y':e.offsetY>cv.clientHeight-22?'x':''};
+ cv.onpointerup=cv.onpointercancel=e=>{pts.delete(e.pointerId);dist=0};
+ cv.onpointermove=e=>{const ant=pts.get(e.pointerId);if(!ant)return;pts.set(e.pointerId,e);const dx=e.clientX-ant.clientX,dy=e.clientY-ant.clientY;
+  if(pts.size==2){const[p,q]=[...pts.values()],n=Math.hypot(p.clientX-q.clientX,p.clientY-q.clientY)||1;if(dist)T.janela*=dist/n;dist=n}
+  else if(zona=='y')T.vz=Math.max(.1,Math.min(10,T.vz*Math.exp(dy/150)));else if(zona=='x')T.janela*=Math.exp(-dx/200);
+  else{T.fim+=dx*T.janela/cv.clientWidth;T.vy+=dy/cv.clientHeight*T.vz}pintar()};
+ cv.onwheel=e=>{e.preventDefault();T.janela*=Math.exp(e.deltaY/500);pintar()};cv.ondblclick=()=>{T.vz=1;T.vy=0;pintar()};
+ await recarregar()}
+function fechar(){$('#tr')?.remove();screen.orientation?.unlock?.();if(document.fullscreenElement)document.exitFullscreen()}
+const draw7=draw;draw=()=>{draw7();if(tab=='g'&&cur!='supersete')$('#app').insertAdjacentHTML('afterbegin','<section><button class="go" data-tr="abrir">📈 Abrir gráfico de análise</button></section>')};
+document.addEventListener('click',async e=>{const a=e.target.dataset.tr;if(!a)return;
+ if(a=='abrir')return abrir();if(a=='fechar')return fechar();
+ if(a=='tela'){try{await $('#tr').requestFullscreen();await screen.orientation.lock('landscape')}catch{say('Gire o celular para ver na horizontal.')}}
+ if(a=='jogar'){novos=[{l:T.l,d:T.palpite}];novos.conc=T.h.at(-1).c+1;resumo='';fechar();tab='g';draw();$('#sv')?.scrollIntoView();return}
+ if(!T.h.length)return;if(a=='mais')T.janela/=1.6;if(a=='menos')T.janela*=1.6;if(a=='tudo'){T.janela=1e9;T.fim=0}if(a=='fim'){T.fim=-T.janela*.2;T.vz=1;T.vy=0}pintar()});
+document.addEventListener('change',e=>{const k=e.target.dataset.tk;if(!k)return;const t=e.target;
+ T[k]=t.type=='checkbox'?t.checked:t.type=='number'?Math.floor(+t.value)||0:t.value;
+ const[,,min,max]=L[T.l];T.n=Math.max(min,Math.min(max,T.n));T.p=Math.max(2,Math.min(200,T.p));if(k=='s'){T.janela=120;T.fim=0}
+ if(T.h.length){if(k=='met')analisar();pintar()}});
+addEventListener('resize',pintar);setInterval(()=>{if($('#tr'))recarregar()},6.1e5);draw();
+</script>
+<style>#ct{position:fixed;inset:0;z-index:21;background:var(--bg);overflow:auto;padding:8px}
+#ct .b{display:flex;gap:6px;flex-wrap:wrap;align-items:center;position:sticky;top:0;background:var(--bg);padding:4px 0;font-size:13px}
+#ct .g{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;align-items:start}
+#ct figure{margin:0;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px;font-size:12px}#ct input[type=number]{width:90px}</style><script>
+const C_={h:[],l:'',pag:0,op:load('opq',60)};
+// volante: colunas e ordem das dezenas como na cartela
+function volante(l){const[,,min,max]=L[l],col=l=='lotofacil'?5:10,nums=[];for(let n=Math.max(1,min);n<=max;n++)nums.push(n);if(l=='lotomania')nums.push(0);return{col:l=='diadesorte'?7:col,nums}}
+function cartela(l,x){const{col,nums}=volante(l),lin=Math.ceil(nums.length/col),mc=Math.ceil(col/2),ml=Math.ceil(lin/2),T_=20,q=[0,0,0,0];
+ const casas=nums.map((n,i)=>{const c=i%col,r=Math.floor(i/col),s=x.d.includes(n);if(s)q[(r<ml?0:2)+(c<mc?0:1)]++;
+  return`${s?`<circle cx="${c*T_+10}" cy="${r*T_+10}" r="9" fill="var(--c)"/>`:''}<text x="${c*T_+10}" y="${r*T_+13.5}" text-anchor="middle" font-size="9" fill="${s?'#fff':'var(--mute)'}">${two(n)}</text>`}).join('');
+ return`<figure><figcaption><b>${x.c}</b> · quadrantes ${q.join('-')}</figcaption><svg viewBox="0 0 ${col*T_} ${lin*T_}" width="100%" role="img" aria-label="Concurso ${x.c}: ${x.d.map(two).join(' ')}">${casas}<path class="qd" d="M${mc*T_} 0V${lin*T_}M0 ${ml*T_}H${col*T_}" stroke="#00a6d6" stroke-width="2.5" stroke-opacity="${C_.op/100}" fill="none"/></svg></figure>`}
+function folha(){const n=Math.max(1,Math.ceil(C_.h.length/24));C_.pag=Math.max(0,Math.min(n-1,C_.pag));
+ $('#ctg').innerHTML=C_.h.slice(C_.pag*24,C_.pag*24+24).map(x=>cartela(C_.l,x)).join('')||'Sem histórico gravado.';$('#ctp').textContent=`página ${C_.pag+1} de ${n}`}
+const draw8=draw;draw=()=>{draw8();if(tab=='g'&&cur!='supersete')$('#app').insertAdjacentHTML('afterbegin','<section><button class="go" data-ct="abrir">🎫 Histórico em cartelas</button></section>')};
+document.addEventListener('click',async e=>{const a=e.target.dataset.ct;if(!a)return;
+ if(a=='abrir'){C_.l=cur;C_.pag=0;C_.h=[];document.body.insertAdjacentHTML('beforeend',`<div id="ct" role="dialog" aria-label="Cartelas"><div class="b"><b>${L[cur][0]}</b><button data-ct="fechar">Fechar</button><button data-ct="novas">← Mais novos</button><button data-ct="velhas">Mais antigos →</button><input type="number" id="ctn" placeholder="Concurso"><label style="display:inline-flex;flex:none;align-items:center">Linhas<input type="range" id="cto" min="10" max="100" value="${C_.op}" style="width:90px"></label><span id="ctp"></span></div><div class="g" id="ctg">Carregando…</div></div>`);
+  const l=C_.l,h=await dadosT().catch(()=>[]);if(C_.l!=l||!$('#ct'))return;C_.h=h.reverse();return folha()}
+ if(a=='fechar')return $('#ct').remove();C_.pag+=a=='velhas'?1:-1;folha();$('#ct').scrollTop=0});
+document.addEventListener('input',e=>{if(e.target.id!='cto')return;C_.op=+e.target.value;try{localStorage.setItem('opq',C_.op)}catch{}document.querySelectorAll('#ct .qd').forEach(p=>p.setAttribute('stroke-opacity',C_.op/100))});
+document.addEventListener('change',e=>{if(e.target.id!='ctn')return;const i=C_.h.findIndex(x=>x.c==+e.target.value);if(i<0)return;C_.pag=Math.floor(i/24);folha()});
+draw();
+</script>
+</body></html>
